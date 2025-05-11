@@ -1,0 +1,4 @@
+Loan_ID,Status,Errors
+L001,Pass,""
+L002,Fail,"Credit score too low (< 620) | Loan amount exceeds 80% of property value | DTI ratio too high (> 43%)"
+L003,Fail,"Loan amount exceeds 80% of property value | Missing SSN"

@@ -1,0 +1,4 @@
+Loan_ID,Borrower_Name,Credit_Score,Loan_Amount,Property_Value,DTI,Loan_Type,SSN
+L001,Alice Brown,720,180000,250000,35,FHA,123-45-6789
+L002,John Smith,580,200000,220000,45,VA,234-56-7890
+L003,Jane Doe,650,300000,360000,40,Conv,
