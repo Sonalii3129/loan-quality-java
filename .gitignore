@@ -1,0 +1,6 @@
+target/
+reports/
+.classpath
+.project
+.settings/
+.idea/
