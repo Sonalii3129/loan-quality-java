@@ -1,103 +1,51 @@
-# Loan Quality & Automation Platform – Mortgage Data Pipeline (Java)
+# Loan Quality Checks
 
-This project simulates post-closing mortgage loan validation using rule-based logic inspired by Fannie Mae Early Check (EC) and Freddie Mac Loan Quality Advisor (LQA). It is implemented entirely in Java using Apache Commons CSV for data parsing.
+A Java command-line tool that reads a CSV of mortgage loans, checks each one against a set of rules and writes a report. The rules are simplified for illustration. They are not Fannie Mae or Freddie Mac guidelines, and all the data is made up.
 
----
+## Checks
 
-## 📌 Project Highlights
+| Code | A loan fails when |
+|---|---|
+| `CREDIT_SCORE` | the score is below 620 |
+| `AMOUNT` | the loan amount is zero or less |
+| `PROPERTY_VALUE` | the property value is zero or less |
+| `LTV` | the loan is above 80% of the property value |
+| `DTI` | debt-to-income is below 0% or above 43% |
+| `SSN` | no SSN was supplied |
 
-- 🚀 Loads loan data from CSV
-- ✅ Applies key validation rules:
-  - Credit score must be ≥ 620
-  - Loan amount should not exceed 80% of the property value
-  - Debt-to-income (DTI) ratio must be ≤ 43%
-  - SSN must not be missing
-- 📊 Flags failed checks and generates a validation report
-- 🧾 Outputs both console messages and a CSV report
+Rows that can't be checked are marked `UNREADABLE` with a reason: `COLUMN_COUNT`, `LOAN_ID`, `DUPLICATE` or `NUMBER`.
 
----
+## Run it
 
-## 📁 Project Structure
+You need Java 17 and Maven.
 
-LoanQualityAutomation/
-├── data/
-│ └── loan_data.csv # Input file with mortgage loan records
-├── reports/
-│ └── validation_report.csv # Output file with validation results
-├── lib/
-│ └── commons-csv-1.10.0.jar # Apache Commons CSV library
-├── src/com/loancheck/
-│ ├── Loan.java # Loan data model
-│ ├── LoanValidator.java # Validation rules
-│ └── Main.java # Main orchestrator
-└── README.md # Project documentation
+```bash
+mvn verify
+mvn -q exec:java
+mvn -q exec:java -Dexec.args="my_loans.csv my_report.csv"
+```
 
-yaml
-Copy
-Edit
+The sample file produces this report:
 
----
+```csv
+Row,Loan_ID,Status,Codes,Detail
+1,L001,PASS,,
+2,L002,FAIL,CREDIT_SCORE|LTV|DTI,Credit score is below 620; Loan amount is above 80% of property value; Debt-to-income ratio is outside 0-43%
+3,L003,FAIL,LTV|SSN,Loan amount is above 80% of property value; SSN is missing
+4,L004,PASS,,
+5,L005,UNREADABLE,NUMBER,A numeric column is empty or not a number
+6,L001,UNREADABLE,DUPLICATE,Loan ID already appeared in this file
+7,L007,FAIL,PROPERTY_VALUE,Property value must be above zero
+```
 
-## 🛠 Technologies Used
+## Design choices
 
-- Java 17+
-- Apache Commons CSV
-- Eclipse IDE
+- **One bad row doesn't stop the file.** It is reported and the rest still run. A missing column does stop the file, because every row would be wrong.
+- **Money uses `BigDecimal`.** With `double`, a loan sitting exactly on the 80% limit could fail because of rounding.
+- **All failures are listed.** Someone fixing a loan sees everything at once.
+- **SSNs are dropped on read.** The program keeps only whether one was supplied, so a number can't reach the report.
+- **Limits are tested at the boundary.** 620 passes and 619 fails; the same goes for LTV and DTI.
 
----
+## Limits
 
-## 📤 How to Run the Project
-
-1. Open the project in Eclipse
-2. Add `commons-csv-1.10.0.jar` from the `/lib` folder to your build path:
-   - Right-click on the JAR → Build Path → Add to Build Path
-3. Run `Main.java`
-4. Output:
-   - Console shows validation results
-   - `reports/validation_report.csv` contains detailed results
-
----
-
-## 📷 Sample Output (Console)
-
-Loaded 3 loan records.
-Running validations...
-
-Loan ID: L001
-✅ Passed all checks
-
-Loan ID: L002
-❌ Failed checks:
-
-Credit score too low (< 620)
-
-Loan amount exceeds 80% of property value
-
-DTI ratio too high (> 43%)
-
-Loan ID: L003
-❌ Failed checks:
-
-Loan amount exceeds 80% of property value
-
-Missing SSN
-
-Validation report saved to reports/validation_report.csv
-
-yaml
-Copy
-Edit
-
----
-
-## 🙋 About the Developer
-
-👩‍💻 **Sonali Gupta**  
-MS in Management Information Systems, University at Buffalo  
-Experienced in Java, SQL, cloud platforms, and financial process automation
-
----
-
-## 📌 License
-
-This project is released under the MIT License.
+The same limits apply to every loan type. Real FHA, VA and conventional programs have different ones, so per-type limits would be the next thing to add.
